@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TSWGSS Comic Book Creator — Finish the Story!</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Bangers for authentic comic book headers, Fredoka & Nunito for crisp ESL legibility -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #1e1b4b;
+            background-image:
+                radial-gradient(rgba(250, 204, 21, 0.16) 2px, transparent 2px),
+                radial-gradient(circle at 20% 20%, #4c1d95 0%, #1e1b4b 50%, #090d16 100%);
+            background-size: 24px 24px, 100% 100%;
+            background-attachment: fixed;
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+        .comic-title {
+            font-family: 'Bangers', cursive;
+            letter-spacing: 2px;
+        }
+        h2, h3, .brand-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* ==========================================
+           AUTHENTIC COMIC BOOK STYLING & POP EFFECTS
+           ========================================== */
+        .comic-page-sheet {
+            background-color: #fffbeb;
+            background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1.25px, transparent 1.25px);
+            background-size: 12px 12px;
+            border: 5px solid #0f172a;
+            box-shadow: 10px 10px 0px #0f172a;
+        }
+        .benday-dots {
+            background-image: radial-gradient(rgba(15, 23, 42, 0.18) 2px, transparent 2px);
+            background-size: 9px 9px;
+        }
+        .comic-panel {
+            border: 4px solid #0f172a;
+            box-shadow: 6px 6px 0px #0f172a;
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+            overflow: hidden;
+            position: relative;
+        }
+        .comic-panel:hover {
+            transform: translateY(-2px);
+        }
+        .comic-panel-active {
+            transform: scale(1.025) !important;
+            box-shadow: 0 0 0 5px #facc15, 10px 10px 0px #0f172a !important;
+            z-index: 15;
+        }
+
+        /* Comic Speech Bubble with Crisp Ink Tail */
+        .speech-bubble {
+            position: relative;
+            background: #ffffff;
+            color: #0f172a;
+            border: 3.5px solid #0f172a;
+            border-radius: 20px;
+            box-shadow: 4px 4px 0px #0f172a;
+        }
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -14px;
+            left: 28px;
+            border-width: 14px 12px 0 0;
+            border-style: solid;
+            border-color: #0f172a transparent;
+            display: block;
+            width: 0;
+        }
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 30px;
+            border-width: 10px 9px 0 0;
+            border-style: solid;
+            border-color: #ffffff transparent;
+            display: block;
+            width: 0;
+            z-index: 1;
+        }
+
+        /* Starburst Comic SFX Badge */
+        .sfx-burst {
+            font-family: 'Bangers', cursive;
+            letter-spacing: 1.5px;
+            background: linear-gradient(135deg, #fef08a 0%, #facc15 50%, #fb923c 100%);
+            color: #dc2626;
+            text-shadow: 1.5px 1.5px 0px #0f172a;
+            border: 3px solid #0f172a;
+            box-shadow: 3px 3px 0px #0f172a;
+            transform: rotate(-5deg);
+        }
+
+        /* ==========================================
+           CUSTOM SVG & SCENE ANIMATIONS
+           ========================================== */
+        @keyframes popTile {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes robotHover {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-7px) rotate(2deg); }
+        }
+        @keyframes antennaBlink {
+            0%, 100% { fill: #ef4444; r: 5; }
+            50% { fill: #fde047; r: 7; }
+        }
+        @keyframes wheelSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes dashZoom {
+            0% { transform: translateX(-18px) skewX(-6deg); }
+            50% { transform: translateX(22px) skewX(6deg); }
+            100% { transform: translateX(-18px) skewX(-6deg); }
+        }
+        @keyframes runnerLegs {
+            0%, 100% { transform: translateY(0px) rotate(-3deg); }
+            50% { transform: translateY(-9px) rotate(4deg); }
+        }
+        @keyframes spotlightSweep {
+            0%, 100% { transform: rotate(-8deg); opacity: 0.55; }
+            50% { transform: rotate(8deg); opacity: 0.85; }
+        }
+        @keyframes keyFloat {
+            0%, 100% { transform: translateY(0px) rotate(-8deg) scale(1); }
+            50% { transform: translateY(-8px) rotate(8deg) scale(1.08); }
+        }
+        @keyframes sfxPop {
+            0%, 100% { transform: rotate(-5deg) scale(1); }
+            50% { transform: rotate(3deg) scale(1.13); }
+        }
+        @keyframes speedLinesScroll {
+            0% { background-position: 0 0; }
+            100% { background-position: 60px 0; }
+        }
+
+        .pop-in {
+            animation: popTile 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .svg-hover {
+            animation: robotHover 1.7s infinite ease-in-out;
+        }
+        .svg-zoom {
+            animation: dashZoom 1.25s infinite ease-in-out;
+        }
+        .svg-run {
+            animation: runnerLegs 0.85s infinite ease-in-out;
+        }
+        .svg-key {
+            transform-origin: center;
+            animation: keyFloat 1.6s infinite ease-in-out;
+        }
+        .svg-spotlight {
+            transform-origin: top center;
+            animation: spotlightSweep 2.2s infinite ease-in-out;
+        }
+        .svg-blink {
+            animation: antennaBlink 0.9s infinite ease-in-out;
+        }
+        .sfx-animated {
+            animation: sfxPop 1.4s infinite ease-in-out;
+        }
+        .panel-active-boost .svg-hover,
+        .panel-active-boost .svg-zoom,
+        .panel-active-boost .svg-run,
+        .panel-active-boost .svg-key {
+            animation-duration: 0.65s !important;
+        }
+        .comic-speed-lines {
+            background-image: repeating-linear-gradient(
+                90deg,
+                rgba(255, 255, 255, 0.38) 0px,
+                rgba(255, 255, 255, 0.38) 8px,
+                transparent 8px,
+                transparent 24px
+            );
+            animation: speedLinesScroll 0.55s linear infinite;
+        }
+
+        .ipad-btn {
+            min-height: 52px;
+            transition: transform 0.12s ease, background-color 0.15s ease;
+        }
+        .ipad-btn:active {
+            transform: scale(0.96);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-3 sm:p-5 select-none">
+
+    <!-- Top Comic Book Masthead Header -->
+    <header class="w-full max-w-6xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-400 text-slate-950 border-4 border-slate-950 rounded-3xl px-4 py-3 sm:px-6 shadow-[7px_7px_0px_#0f172a] flex flex-col sm:flex-row items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-rose-600 border-3 border-slate-950 flex items-center justify-center shadow-[3px_3px_0px_#0f172a] shrink-0">
+                <!-- Bold Comic Lightning Emblem SVG -->
+                <svg class="w-7 h-7" viewBox="0 0 32 32" fill="none">
+                    <polygon points="18,2 6,18 15,18 13,30 26,13 17,13" fill="#fde047" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="comic-title text-2xl sm:text-4xl text-slate-950 leading-none">
+                        TSWGSS COMICS!
+                    </h1>
+                    <span class="hidden sm:inline-block px-2 py-0.5 bg-slate-950 text-yellow-300 text-[10px] font-black uppercase tracking-wider rounded-md">
+                        ESL Edition
+                    </span>
+                </div>
+                <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+                    Finish the 4-Panel Adventure • Connectives, Adjectives & Speech Bubbles
+                </p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2">
+            <!-- Story Switcher Pills -->
+            <div id="story-selector" class="flex flex-wrap items-center gap-1.5">
+                <!-- Injected dynamically -->
+            </div>
+
+            <button type="button" onclick="toggleAudio()" class="p-2.5 rounded-2xl bg-slate-950 text-amber-300 font-bold text-base cursor-pointer shadow-[3px_3px_0px_rgba(0,0,0,0.4)]" title="Toggle English Voiceover">
+                <span id="audio-icon">🔊</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-5 items-start my-auto">
+
+        <!-- Left / Top: Comic Book Page Sheet (8 cols on iPad Landscape) -->
+        <section class="lg:col-span-8 w-full comic-page-sheet text-slate-950 rounded-3xl p-4 sm:p-5">
+            <!-- Comic Issue Masthead Strip -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b-4 border-slate-950">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-rose-600 text-white border-3 border-slate-950 px-3 py-1 rounded-xl shadow-[3px_3px_0px_#0f172a] text-center leading-tight">
+                        <div class="text-[9px] font-black uppercase tracking-widest">ISSUE</div>
+                        <div class="comic-title text-lg leading-none">#<span id="issue-number">01</span></div>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-black uppercase tracking-widest text-indigo-700 block">Tin Shui Wai Government Secondary School</span>
+                        <h2 id="comic-story-title" class="comic-title text-2xl sm:text-3xl text-slate-950 leading-none">
+                            The STEAM Room Robot Rescue
+                        </h2>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="progress-pill" class="px-3.5 py-1.5 rounded-xl bg-amber-300 border-3 border-slate-950 shadow-[3px_3px_0px_#0f172a] text-xs sm:text-sm font-black">
+                        0 / 4 Panels Done
+                    </span>
+                </div>
+            </div>
+
+            <!-- 2x2 Grid of Comic Panels -->
+            <div id="comic-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- 4 Comic Panels injected dynamically -->
+            </div>
+
+            <!-- Bottom Comic Playback & Screenshot Bar -->
+            <div class="mt-5 pt-4 border-t-3 border-slate-900/20 flex flex-wrap items-center justify-between gap-3">
+                <button id="play-comic-btn" type="button" onclick="playComicPlayback()"
+                    class="ipad-btn flex-1 sm:flex-initial px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-black text-base sm:text-lg border-3 border-slate-950 shadow-[4px_4px_0px_#0f172a] flex items-center justify-center gap-2 cursor-pointer">
+                    <span>▶️</span> Watch & Listen to Comic!
+                </button>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openScreenshotMode()"
+                        class="ipad-btn px-4 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm sm:text-base border-3 border-slate-950 shadow-[3px_3px_0px_#0f172a] flex items-center gap-1.5 cursor-pointer">
+                        <span>📸</span> Comic Strip View
+                    </button>
+                    <button type="button" onclick="resetCurrentStory()"
+                        class="ipad-btn px-4 py-3 rounded-2xl bg-white hover:bg-slate-100 text-slate-950 font-extrabold text-sm border-3 border-slate-950 shadow-[3px_3px_0px_#0f172a] cursor-pointer">
+                        🔄 Reset
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right / Bottom: Interactive Word Tile Builder (4 cols on iPad Landscape) -->
+        <aside id="builder-sidebar" class="lg:col-span-4 w-full bg-slate-900/95 backdrop-blur-xl border-4 border-slate-950 rounded-3xl p-4 sm:p-5 shadow-[8px_8px_0px_#0f172a] ring-2 ring-cyan-400/50">
+            <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-700">
+                <div>
+                    <span id="active-panel-badge" class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                        Editing Panel 1 of 4
+                    </span>
+                    <h3 id="builder-task-title" class="text-xl font-bold text-white">
+                        Complete Panel #1
+                    </h3>
+                </div>
+                <button type="button" onclick="speakPanelHint()" class="p-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border-2 border-cyan-300/60 text-cyan-200 text-sm font-extrabold cursor-pointer" title="Listen to Panel Clues">
+                    🔈 Hear
+                </button>
+            </div>
+
+            <!-- Step-by-Step Word Tile Choices for the Selected Panel -->
+            <div id="builder-controls" class="flex flex-col gap-3.5">
+                <!-- Injected dynamically -->
+            </div>
+
+            <!-- Feedback Banner -->
+            <div id="builder-feedback" class="mt-4 hidden rounded-2xl p-3.5 text-sm sm:text-base font-bold"></div>
+
+            <!-- Panel Navigation Buttons -->
+            <div class="grid grid-cols-2 gap-2.5 mt-4 pt-3 border-t border-slate-700">
+                <button type="button" onclick="selectPanel(Math.max(0, activePanelIndex - 1))"
+                    class="ipad-btn py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 text-slate-200 font-bold text-sm cursor-pointer">
+                    ⬅ Prev Panel
+                </button>
+                <button type="button" onclick="selectPanel(Math.min(3, activePanelIndex + 1))"
+                    class="ipad-btn py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 border-2 border-slate-950 text-slate-950 font-black text-sm cursor-pointer">
+                    Next Panel ➡
+                </button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Clean Screenshot Frame Modal -->
+    <div id="screenshot-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 hidden flex-col items-center justify-center p-3 sm:p-6 overflow-y-auto">
+        <div class="w-full max-w-4xl comic-page-sheet text-slate-950 rounded-3xl p-4 sm:p-6 pop-in my-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b-4 border-slate-950">
+                <div>
+                    <span class="text-xs font-black uppercase text-rose-600">Tin Shui Wai Government Secondary School • Student Comic Issue</span>
+                    <h2 id="ss-title" class="comic-title text-2xl sm:text-4xl text-slate-950">The STEAM Room Robot Rescue</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="px-3 py-1 rounded-xl bg-amber-300 border-2 border-slate-950 text-xs font-black">
+                        TSWGSS Comic Studio
+                    </span>
+                    <button type="button" onclick="closeScreenshotMode()" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-black text-sm border-2 border-slate-950 cursor-pointer">
+                        ✕ Close
+                    </button>
+                </div>
+            </div>
+            <div id="ss-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Cloned finished panels -->
+            </div>
+            <p class="text-center text-xs font-extrabold text-slate-700 mt-4">
+                📱 Tip: Press Power + Volume Up on your iPad now to save your TSWGSS Comic Strip!
+            </p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Custom Comic Book Vector Illustrations (SVG)
+         * Gives every panel rich, moving cartoon scenes instead of static emojis!
+         */
+        const COMIC_ART_SVGS = {
+            steam_1: `
+                <svg class="w-36 h-20 overflow-visible" viewBox="0 0 180 95">
+                    <!-- Workbench -->
+                    <rect x="10" y="74" width="160" height="14" rx="4" fill="#b45309" stroke="#0f172a" stroke-width="3"/>
+                    <!-- Cute Animated STEAM Robot -->
+                    <g class="svg-hover">
+                        <line x1="75" y1="22" x2="75" y2="10" stroke="#0f172a" stroke-width="3"/>
+                        <circle cx="75" cy="8" r="5" fill="#ef4444" stroke="#0f172a" stroke-width="2" class="svg-blink"/>
+                        <rect x="52" y="22" width="46" height="32" rx="8" fill="#38bdf8" stroke="#0f172a" stroke-width="3"/>
+                        <circle cx="66" cy="36" r="5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+                        <circle cx="84" cy="36" r="5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+                        <circle cx="67" cy="36" r="2" fill="#0f172a"/>
+                        <circle cx="85" cy="36" r="2" fill="#0f172a"/>
+                        <path d="M66 46 Q75 51 84 46" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        <rect x="58" y="56" width="34" height="18" rx="4" fill="#0284c7" stroke="#0f172a" stroke-width="3"/>
+                    </g>
+                    <!-- Student Hero with Wrench -->
+                    <g transform="translate(115, 22)">
+                        <circle cx="22" cy="16" r="14" fill="#fde68a" stroke="#0f172a" stroke-width="3"/>
+                        <path d="M9 12 Q22 0 35 12" fill="#1e293b" stroke="#0f172a" stroke-width="2.5"/>
+                        <circle cx="18" cy="16" r="2" fill="#0f172a"/>
+                        <circle cx="27" cy="16" r="2" fill="#0f172a"/>
+                        <path d="M18 22 Q22 26 26 22" stroke="#0f172a" stroke-width="2" fill="none"/>
+                        <rect x="8" y="31" width="28" height="21" rx="6" fill="#f43f5e" stroke="#0f172a" stroke-width="3"/>
+                    </g>
+                </svg>
+            `,
+            steam_2: `
+                <svg class="w-40 h-20 overflow-visible" viewBox="0 0 190 95">
+                    <!-- Motion Gusts -->
+                    <line x1="8" y1="35" x2="45" y2="35" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="4" y1="52" x2="38" y2="52" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="14" y1="68" x2="52" y2="68" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                    <!-- Zooming Runaway Robot -->
+                    <g class="svg-zoom">
+                        <line x1="95" y1="18" x2="95" y2="7" stroke="#0f172a" stroke-width="3"/>
+                        <circle cx="95" cy="6" r="5" fill="#facc15" stroke="#0f172a" stroke-width="2" class="svg-blink"/>
+                        <rect x="70" y="18" width="50" height="34" rx="8" fill="#fb7185" stroke="#0f172a" stroke-width="3"/>
+                        <circle cx="85" cy="33" r="6" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+                        <circle cx="105" cy="33" r="6" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+                        <circle cx="87" cy="33" r="2.5" fill="#0f172a"/>
+                        <circle cx="107" cy="33" r="2.5" fill="#0f172a"/>
+                        <ellipse cx="95" cy="45" rx="6" ry="4" fill="#0f172a"/>
+                        <rect x="76" y="54" width="38" height="16" rx="4" fill="#e11d48" stroke="#0f172a" stroke-width="3"/>
+                        <circle cx="84" cy="76" r="8" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+                        <circle cx="106" cy="76" r="8" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+                    </g>
+                </svg>
+            `,
+            steam_3: `
+                <svg class="w-40 h-20 overflow-visible" viewBox="0 0 190 95">
+                    <!-- Jupiter House Prefect Hero with Remote Shield -->
+                    <g class="svg-hover">
+                        <!-- Superhero Cape -->
+                        <path d="M35 42 L12 76 L58 76 Z" fill="#10b981" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+                        <circle cx="42" cy="24" r="14" fill="#fde68a" stroke="#0f172a" stroke-width="3"/>
+                        <path d="M29 20 Q42 8 55 20" fill="#0f172a"/>
+                        <circle cx="38" cy="24" r="2" fill="#0f172a"/>
+                        <circle cx="47" cy="24" r="2" fill="#0f172a"/>
+                        <path d="M38 30 Q43 34 48 30" stroke="#0f172a" stroke-width="2" fill="none"/>
+                        <rect x="27" y="39" width="30" height="34" rx="7" fill="#059669" stroke="#0f172a" stroke-width="3"/>
+                        <!-- Remote Control & Signal Waves -->
+                        <rect x="62" y="42" width="14" height="20" rx="3" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+                        <path d="M82 44 Q90 52 82 60" stroke="#0f172a" stroke-width="3" fill="none" stroke-linecap="round"/>
+                        <path d="M89 39 Q100 52 89 65" stroke="#0f172a" stroke-width="3" fill="none" stroke-linecap="round"/>
+                    </g>
+                    <!-- Safely Stopped Robot -->
+                    <g transform="translate(110, 22)">
+                        <rect x="0" y="10" width="44" height="30" rx="7" fill="#38bdf8" stroke="#0f172a" stroke-width="3"/>
+                        <path d="M10 24 L18 24 M26 24 L34 24" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                        <path d="M15 33 Q22 37 29 33" stroke="#0f172a" stroke-width="2.5" fill="none"/>
+                        <rect x="6" y="42" width="32" height="16" rx="4" fill="#0284c7" stroke="#0f172a" stroke-width="3"/>
+                    </g>
+                </svg>
+            `,
+            steam_4: `
+                <svg class="w-40 h-20 overflow-visible" viewBox="0 0 190 95">
+                    <!-- Golden Science Fair Trophy -->
+                    <g class="svg-hover">
+                        <path d="M72 18 H118 L111 46 C109 56 81 56 79 46 Z" fill="#facc15" stroke="#0f172a" stroke-width="3"/>
+                        <path d="M72 24 C60 24 60 40 74 40" fill="none" stroke="#0f172a" stroke-width="3"/>
+                        <path d="M118 24 C130 24 130 40 116 40" fill="none" stroke="#0f172a" stroke-width="3"/>
+                        <rect x="89" y="54" width="12" height="14" fill="#eab308" stroke="#0f172a" stroke-width="3"/>
+                        <rect x="75" y="68" width="40" height="12" rx="3" fill="#92400e" stroke="#0f172a" stroke-width="3"/>
+                        <polygon points="95,24 98,31 105,31 99,36 101,43 95,38 89,43 91,36 85,31 92,31" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+                    </g>
+                    <!-- Sparkle Stars -->
+                    <polygon points="40,20 43,28 51,28 45,33 47,41 40,36 33,41 35,33 29,28 37,28" fill="#f43f5e" stroke="#0f172a" stroke-width="2" class="svg-key"/>
+                    <polygon points="150,22 153,30 161,30 155,35 157,43 150,38 143,43 145,35 139,30 147,30" fill="#38bdf8" stroke="#0f172a" stroke-width="2" class="svg-key"/>
+                </svg>
+            `,
+            sports_1: `
+                <svg class="w-40 h-20 overflow-visible" viewBox="0 0 190 95">
+                    <!-- Track Line -->
+                    <line x1="10" y1="82" x2="180" y2="82" stroke="#0f172a" stroke-width="4"/>
+                    <!-- Mars House Runner Ready -->
+                    <g class="svg-hover">
+                        <circle cx="55" cy="24" r="13" fill="#fde68a" stroke="#0f172a" stroke-width="3"/>
+                        <path d="M42 20 Q55 8 68 20" fill="#0f172a"/>
+                        <rect x="42" y="39" width="26" height="28" rx="6" fill="#ef4444" stroke="#0f172a" stroke-width="3"/>
+                        <text x="55" y="57" text-anchor="middle" font-size="11" font-weight="900" fill="#ffffff">M</text>
+                        <line x1="48" y1="67" x2="42" y2="82" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="62" y1="67" x2="68" y2="82" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+                    </g>
+                    <!-- Venus House Runner Ready -->
+                    <g class="svg-hover" style="animation-delay: 0.3s;">
+                        <circle cx="125" cy="24" r="13" fill="#fed7aa" stroke="#0f172a" stroke-width="3"/>
+                        <path d="M112 20 Q125 8 138 20" fill="#451a03"/>
+                        <rect x="112" y="39" width="26" height="28" rx="6" fill="#eab308" stroke="#0f172a" stroke-width="3"/>
+                        <text x="125" y="57" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a">V</text>
+                        <line x1="118" y1="67" x2="112" y2="82" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="132" y1="67" x2="138" y2="82" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+                    </g>
+                </svg>
+            `,
+            sports_2: `
+                <svg class="w-40 h-20 overflow-visible" viewBox="0 0 190 95">
+                    <line x1="10" y1="82" x2="180" y2="82" stroke="#0f172a" stroke-width="4"/>
+                    <!-- Leo Gasping -->
+                    <g class="svg-hover">
+                        <circle cx="62" cy="26" r="14" fill="#fde68a" stroke="#0f172a" stroke-width="3"/>
+                        <circle cx="58" cy="24" r="2.5" fill="#0f172a"/>
+                        <circle cx="67" cy="24" r="2.5" fill="#0f172a"/>
+                        <ellipse cx="62" cy="32" rx="4" ry="5" fill="#0f172a"/>
+                        <rect x="48" y="42" width="28" height="28" rx="6" fill="#ef4444" stroke="#0f172a" stroke-width="3"/>
+                    </g>
+                    <!-- Bouncing Dropped Baton -->
+                    <g class="svg-key">
+                        <rect x="108" y="58" width="34" height="10" rx="5" transform="rotate(-22 125 63)" fill="#facc15" stroke="#0f172a" stroke-width="3"/>
+                        <path d="M102 48 L96 42 M146 50 L152 44" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+                    </g>
+                </svg>
+            `,
+            sports_3: `
+                <svg class="w-40 h-20 overflow-visible" viewBox="0 0 190 95">
+                    <!-- Speed Wind Streaks -->
+                    <line x1="6" y1="30" x2="48" y2="30" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="12" y1="48" x2="54" y2="48" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                    <!-- Sprinting Leo with Baton -->
+                    <g class="svg-run">
+                        <circle cx="88" cy="22" r="13" fill="#fde68a" stroke="#0f172a" stroke-width="3"/>
+                        <path d="M76 18 Q88 7 101 18" fill="#0f172a"/>
+                        <rect x="74" y="36" width="28" height="26" rx="6" transform="rotate(10 88 49)" fill="#ef4444" stroke="#0f172a" stroke-width="3"/>
+                        <!-- Baton in Hand -->
+                        <rect x="104" y="36" width="28" height="9" rx="4.5" transform="rotate(-18 118 40)" fill="#facc15" stroke="#0f172a" stroke-width="3"/>
+                        <line x1="80" y1="62" x2="66" y2="78" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="94" y1="62" x2="112" y2="76" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+                    </g>
+                </svg>
+            `,
+            sports_4: `
+                <svg class="w-40 h-20 overflow-visible" viewBox="0 0 190 95">
+                    <!-- Finish Line Ribbon -->
+                    <rect x="30" y="46" width="130" height="10" fill="#f43f5e" stroke="#0f172a" stroke-width="2.5"/>
+                    <!-- Chloe Breaking the Tape -->
+                    <g class="svg-hover">
+                        <circle cx="95" cy="22" r="14" fill="#fde68a" stroke="#0f172a" stroke-width="3"/>
+                        <path d="M81 19 Q95 6 109 19" fill="#1e293b"/>
+                        <path d="M89 26 Q95 31 101 26" stroke="#0f172a" stroke-width="2.5" fill="none"/>
+                        <rect x="80" y="38" width="30" height="32" rx="7" fill="#ef4444" stroke="#0f172a" stroke-width="3"/>
+                        <line x1="80" y1="44" x2="62" y2="26" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="110" y1="44" x2="128" y2="26" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+                    </g>
+                </svg>
+            `,
+            theatre_1: `
+                <svg class="w-40 h-20 overflow-visible" viewBox="0 0 190 95">
+                    <!-- Theatre Seat B12 -->
+                    <rect x="24" y="34" width="44" height="44" rx="8" fill="#7c3aed" stroke="#0f172a" stroke-width="3"/>
+                    <text x="46" y="56" text-anchor="middle" font-size="11" font-weight="900" fill="#fde047">B12</text>
+                    <!-- Glowing Mysterious Golden Key -->
+                    <g class="svg-key">
+                        <circle cx="115" cy="44" r="14" fill="none" stroke="#facc15" stroke-width="6"/>
+                        <circle cx="115" cy="44" r="14" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+                        <rect x="128" y="40" width="34" height="8" rx="3" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+                        <rect x="148" y="48" width="6" height="9" fill="#facc15" stroke="#0f172a" stroke-width="2"/>
+                        <rect x="156" y="48" width="6" height="11" fill="#facc15" stroke="#0f172a" stroke-width="2"/>
+                    </g>
+                </svg>
+            `,
+            theatre_2: `
+                <svg class="w-40 h-20 overflow-visible" viewBox="0 0 190 95">
+                    <!-- Unfolded Campus Map -->
+                    <g class="svg-hover">
+                        <polygon points="30,22 72,16 114,22 156,16 156,74 114,80 72,74 30,80" fill="#fef3c7" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+                        <line x1="72" y1="16" x2="72" y2="74" stroke="#0f172a" stroke-width="2" stroke-dasharray="4 3"/>
+                        <line x1="114" y1="22" x2="114" y2="80" stroke="#0f172a" stroke-width="2" stroke-dasharray="4 3"/>
+                        <!-- Red X Marks the Dance Studio -->
+                        <path d="M126 38 L142 54 M142 38 L126 54" stroke="#dc2626" stroke-width="4.5" stroke-linecap="round"/>
+                        <path d="M48 56 Q85 40 122 46" stroke="#2563eb" stroke-width="3" stroke-dasharray="5 4" fill="none"/>
+                    </g>
+                </svg>
+            `,
+            theatre_3: `
+                <svg class="w-40 h-20 overflow-visible" viewBox="0 0 190 95">
+                    <!-- Open Costume Trunk -->
+                    <rect x="30" y="44" width="64" height="34" rx="6" fill="#ec4899" stroke="#0f172a" stroke-width="3"/>
+                    <path d="M28 44 L36 24 L88 24 L94 44 Z" fill="#f472b6" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+                    <rect x="56" y="40" width="12" height="12" rx="2" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+                    <!-- Sparkling Music Notes -->
+                    <g class="svg-key">
+                        <circle cx="126" cy="54" r="7" fill="#0f172a"/>
+                        <path d="M132 54 V24 L152 19 V49" stroke="#0f172a" stroke-width="4" fill="none" stroke-linejoin="round"/>
+                        <circle cx="146" cy="49" r="7" fill="#0f172a"/>
+                    </g>
+                </svg>
+            `,
+            theatre_4: `
+                <svg class="w-40 h-20 overflow-visible" viewBox="0 0 190 95">
+                    <!-- Animated Stage Spotlights -->
+                    <polygon points="45,4 15,82 75,82" fill="rgba(250, 204, 21, 0.45)" class="svg-spotlight"/>
+                    <polygon points="145,4 115,82 175,82" fill="rgba(56, 189, 248, 0.4)" class="svg-spotlight" style="animation-delay:0.5s;"/>
+                    <!-- Dancing Star Performer -->
+                    <g class="svg-hover">
+                        <circle cx="95" cy="26" r="14" fill="#fde68a" stroke="#0f172a" stroke-width="3"/>
+                        <path d="M81 22 Q95 9 109 22" fill="#0f172a"/>
+                        <path d="M89 30 Q95 35 101 30" stroke="#0f172a" stroke-width="2.5" fill="none"/>
+                        <polygon points="95,42 76,74 114,74" fill="#f43f5e" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+                        <line x1="84" y1="50" x2="64" y2="34" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="106" y1="50" x2="126" y2="34" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+                    </g>
+                </svg>
+            `
+        };
+
+        /**
+         * Stories Data
+         * Note: Options are shuffled dynamically when the story loads/resets so the correct
+         * answer is never predictably in the first slot!
+         */
+        const STORIES = [
+            {
+                id: "steam",
+                issue: "01",
+                shortTitle: "🤖 STEAM Robot",
+                title: "The STEAM Room Robot Rescue",
+                panels: [
+                    {
+                        bgClass: "from-sky-200 to-indigo-200",
+                        locationTag: "TSWGSS STEAM Room",
+                        svgKey: "steam_1",
+                        hasSpeedLines: false,
+                        sfx: "BEEP-BOOP!",
+                        captionMiddle: ", Amy and Ben built a",
+                        captionAfter: "robot in the STEAM Room.",
+                        connectiveOptions: ["Suddenly", "First", "Finally"],
+                        correctConnective: "First",
+                        connectiveHint: "Which word starts a story at the very beginning?",
+                        adjOptions: ["sleepy", "clever", "hungry"],
+                        correctAdj: "clever",
+                        adjHint: "A robot that can solve puzzles and help students is very smart or ______!",
+                        dialogueOptions: [
+                            "I want to go to sleep now.",
+                            "Look! Our robot can sort recycling!",
+                            "Where is the Tuck Shop?"
+                        ],
+                        correctDialogue: "Look! Our robot can sort recycling!",
+                        dialogueHint: "What would Amy excitedly say about the robot they just built?"
+                    },
+                    {
+                        bgClass: "from-amber-200 to-orange-200",
+                        locationTag: "Corridor near Physics Lab",
+                        svgKey: "steam_2",
+                        hasSpeedLines: true,
+                        sfx: "WHOOSH!!",
+                        captionMiddle: ", the robot rolled out of the door and zoomed",
+                        captionAfter: "down the corridor!",
+                        connectiveOptions: ["First", "Finally", "Suddenly"],
+                        correctConnective: "Suddenly",
+                        connectiveHint: "Which connective shows something unexpected happened fast?",
+                        adjOptions: ["quiet", "fast", "tiny"],
+                        correctAdj: "fast",
+                        adjHint: "The robot 'zoomed' down the hall, so it moved very ______!",
+                        dialogueOptions: [
+                            "Good morning, teacher!",
+                            "This library book is interesting.",
+                            "Oh no! Stop that runaway robot!"
+                        ],
+                        correctDialogue: "Oh no! Stop that runaway robot!",
+                        dialogueHint: "The robot is escaping down the corridor! How does Ben react?"
+                    },
+                    {
+                        bgClass: "from-emerald-200 to-teal-200",
+                        locationTag: "Covered Playground",
+                        svgKey: "steam_3",
+                        hasSpeedLines: false,
+                        sfx: "CLICK!",
+                        captionMiddle: ", a",
+                        captionAfter: "Prefect from Jupiter House pressed the remote switch.",
+                        connectiveOptions: ["First", "Then", "Before"],
+                        correctConnective: "Then",
+                        connectiveHint: "Use a sequencing word to show what happened next in the action!",
+                        adjOptions: ["lazy", "angry", "brave"],
+                        correctAdj: "brave",
+                        adjHint: "The Prefect stepped forward to save the day—what a ______ helper!",
+                        dialogueOptions: [
+                            "I lost my homework yesterday.",
+                            "Don't worry! I caught it safely!",
+                            "Let's play basketball tomorrow."
+                        ],
+                        correctDialogue: "Don't worry! I caught it safely!",
+                        dialogueHint: "The Prefect just stopped the robot safely. What does the Prefect say?"
+                    },
+                    {
+                        bgClass: "from-yellow-200 to-rose-200",
+                        locationTag: "TSWGSS School Hall",
+                        svgKey: "steam_4",
+                        hasSpeedLines: false,
+                        sfx: "CLAP! CLAP!",
+                        captionMiddle: ", everyone felt",
+                        captionAfter: "when the robot won 1st Prize at the Science Fair!",
+                        connectiveOptions: ["Suddenly", "First", "Finally"],
+                        correctConnective: "Finally",
+                        connectiveHint: "Which connective is used for the ending of a story?",
+                        adjOptions: ["bored", "proud", "scared"],
+                        correctAdj: "proud",
+                        adjHint: "How do you feel when your team wins 1st Prize in the School Hall?",
+                        dialogueOptions: [
+                            "Oh no, we missed the bus!",
+                            "Teamwork at TSWGSS is amazing!",
+                            "Please be quiet in the Library."
+                        ],
+                        correctDialogue: "Teamwork at TSWGSS is amazing!",
+                        dialogueHint: "Pick a happy celebration line for the ending of the story!"
+                    }
+                ]
+            },
+            {
+                id: "sportsday",
+                issue: "02",
+                shortTitle: "🏃 Sports Day Hero",
+                title: "The Inter-House Relay Race!",
+                panels: [
+                    {
+                        bgClass: "from-rose-200 to-amber-200",
+                        locationTag: "TSWGSS Basketball Court",
+                        svgKey: "sports_1",
+                        hasSpeedLines: false,
+                        sfx: "READY, SET!",
+                        captionMiddle: ", the",
+                        captionAfter: "runners from Mars and Venus Houses lined up at the track.",
+                        connectiveOptions: ["Finally", "First", "Suddenly"],
+                        correctConnective: "First",
+                        connectiveHint: "Start the story with the opening sequence word!",
+                        adjOptions: ["tired", "sleepy", "excited"],
+                        correctAdj: "excited",
+                        adjHint: "Right before a big race starts, runners feel eager and ______!",
+                        dialogueOptions: [
+                            "Pass me a chemistry test tube.",
+                            "Go Mars House! Run like the wind!",
+                            "Where are the exercise bikes?"
+                        ],
+                        correctDialogue: "Go Mars House! Run like the wind!",
+                        dialogueHint: "Choose a cheering line for the start of the race!"
+                    },
+                    {
+                        bgClass: "from-cyan-200 to-sky-200",
+                        locationTag: "Relay Track Lane 2",
+                        svgKey: "sports_2",
+                        hasSpeedLines: false,
+                        sfx: "TRIP!",
+                        captionMiddle: ", Leo dropped the baton and felt",
+                        captionAfter: "as other runners passed him.",
+                        connectiveOptions: ["First", "Suddenly", "Finally"],
+                        correctConnective: "Suddenly",
+                        connectiveHint: "An unexpected accident happened during the race!",
+                        adjOptions: ["joyful", "careless", "nervous"],
+                        correctAdj: "nervous",
+                        adjHint: "When you drop the baton in a race, you feel worried or ______.",
+                        dialogueOptions: [
+                            "Hooray! We already won!",
+                            "Let's visit the Language Lab.",
+                            "Oh no! I must pick it up quickly!"
+                        ],
+                        correctDialogue: "Oh no! I must pick it up quickly!",
+                        dialogueHint: "What would Leo say when he drops the baton?"
+                    },
+                    {
+                        bgClass: "from-emerald-200 to-lime-200",
+                        locationTag: "Final Turn",
+                        svgKey: "sports_3",
+                        hasSpeedLines: true,
+                        sfx: "ZOOM!!",
+                        captionMiddle: ", Leo sprinted with",
+                        captionAfter: "speed and passed the baton to Chloe!",
+                        connectiveOptions: ["First", "Next", "Yesterday"],
+                        correctConnective: "Next",
+                        connectiveHint: "Which connective shows the step right after he picked up the baton?",
+                        adjOptions: ["slow", "incredible", "heavy"],
+                        correctAdj: "incredible",
+                        adjHint: "He caught up to the leaders—what amazing, ______ speed!",
+                        dialogueOptions: [
+                            "I am going to the Tuck Shop.",
+                            "Catch it, Chloe! You can do it!",
+                            "This dance studio is huge!"
+                        ],
+                        correctDialogue: "Catch it, Chloe! You can do it!",
+                        dialogueHint: "Leo is passing the baton to his teammate Chloe!"
+                    },
+                    {
+                        bgClass: "from-amber-200 to-yellow-200",
+                        locationTag: "Finish Line",
+                        svgKey: "sports_4",
+                        hasSpeedLines: false,
+                        sfx: "VICTORY!",
+                        captionMiddle: ", Chloe crossed the finish line and the",
+                        captionAfter: "crowd cheered loudly!",
+                        connectiveOptions: ["First", "Suddenly", "Finally"],
+                        correctConnective: "Finally",
+                        connectiveHint: "Finish the story with the concluding connective!",
+                        adjOptions: ["bored", "cheerful", "lonely"],
+                        correctAdj: "cheerful",
+                        adjHint: "Everyone is clapping and smiling—a very happy, ______ crowd!",
+                        dialogueOptions: [
+                            "Where is the Language Lab?",
+                            "Time to do math homework.",
+                            "Never give up! We did it together!"
+                        ],
+                        correctDialogue: "Never give up! We did it together!",
+                        dialogueHint: "Pick the inspiring ending quote for Chloe!"
+                    }
+                ]
+            },
+            {
+                id: "theatre",
+                issue: "03",
+                shortTitle: "🎭 Lecture Theatre",
+                title: "Mystery in the Lecture Theatre",
+                panels: [
+                    {
+                        bgClass: "from-purple-200 to-indigo-200",
+                        locationTag: "TSWGSS Lecture Theatre",
+                        svgKey: "theatre_1",
+                        hasSpeedLines: false,
+                        sfx: "CREAK...",
+                        captionMiddle: ", Mia found a",
+                        captionAfter: "golden key under Seat B12 in the Lecture Theatre.",
+                        connectiveOptions: ["Finally", "First", "Then"],
+                        correctConnective: "First",
+                        connectiveHint: "Start the mystery with the opening sequence word!",
+                        adjOptions: ["delicious", "noisy", "mysterious"],
+                        correctAdj: "mysterious",
+                        adjHint: "A strange key you cannot explain yet is ______.",
+                        dialogueOptions: [
+                            "Let's buy snacks at the Tuck Shop!",
+                            "Hmm... what does this golden key open?",
+                            "Pass me the basketball please."
+                        ],
+                        correctDialogue: "Hmm... what does this golden key open?",
+                        dialogueHint: "Mia is examining the golden key she just found!"
+                    },
+                    {
+                        bgClass: "from-amber-200 to-orange-200",
+                        locationTag: "Learning Resource Centre",
+                        svgKey: "theatre_2",
+                        hasSpeedLines: false,
+                        sfx: "AHA!",
+                        captionMiddle: ", she checked a",
+                        captionAfter: "campus map in the Learning Resource Centre.",
+                        connectiveOptions: ["Finally", "Next", "First"],
+                        correctConnective: "Next",
+                        connectiveHint: "What did Mia do right after finding the key?",
+                        adjOptions: ["broken", "empty", "helpful"],
+                        correctAdj: "helpful",
+                        adjHint: "A map that gives you the answers you need is very ______!",
+                        dialogueOptions: [
+                            "My computer is turned off.",
+                            "Let's run to the Exercise Bikes.",
+                            "Look! The key belongs to the Dance Studio!"
+                        ],
+                        correctDialogue: "Look! The key belongs to the Dance Studio!",
+                        dialogueHint: "Mia discovered where the key belongs!"
+                    },
+                    {
+                        bgClass: "from-pink-200 to-rose-200",
+                        locationTag: "TSWGSS Dance Studio",
+                        svgKey: "theatre_3",
+                        hasSpeedLines: true,
+                        sfx: "TA-DA!!",
+                        captionMiddle: ", the Dance Studio team was",
+                        captionAfter: "when Mia returned their missing costume box key!",
+                        connectiveOptions: ["First", "Before", "Suddenly"],
+                        correctConnective: "Suddenly",
+                        connectiveHint: "Use the connective that introduces the big moment!",
+                        adjOptions: ["angry", "delighted", "sleepy"],
+                        correctAdj: "delighted",
+                        adjHint: "When someone returns your lost key before a big show, you feel very happy or ______!",
+                        dialogueOptions: [
+                            "Time for Chemistry Lab safety rules!",
+                            "Thank you Mia! Now our show can start!",
+                            "Where is my English dictionary?"
+                        ],
+                        correctDialogue: "Thank you Mia! Now our show can start!",
+                        dialogueHint: "What would the Dance Studio dancers say to Mia?"
+                    },
+                    {
+                        bgClass: "from-cyan-200 to-emerald-200",
+                        locationTag: "TSWGSS Mini-hall Stage",
+                        svgKey: "theatre_4",
+                        hasSpeedLines: false,
+                        sfx: "BRAVO!!",
+                        captionMiddle: ", the dancers gave a",
+                        captionAfter: "performance for all of TSWGSS!",
+                        connectiveOptions: ["First", "Finally", "Suddenly"],
+                        correctConnective: "Finally",
+                        connectiveHint: "Conclude the story with the final connective!",
+                        adjOptions: ["boring", "sad", "fantastic"],
+                        correctAdj: "fantastic",
+                        adjHint: "Everyone is cheering and clapping—a truly wonderful, ______ show!",
+                        dialogueOptions: [
+                            "Oh no, we forgot the music!",
+                            "Please line up outside the Computer Room.",
+                            "Helping others makes TSWGSS shine!"
+                        ],
+                        correctDialogue: "Helping others makes TSWGSS shine!",
+                        dialogueHint: "Choose an uplifting ending line for the story!"
+                    }
+                ]
+            }
+        ];
+
+        // App State
+        let currentStoryIndex = 0;
+        let activePanelIndex = 0;
+        let audioOn = true;
+        let isPlayingBack = false;
+        let playingPanelIdx = -1;
+
+        // Stores user answers & shuffled option orders per story
+        let userAnswers = {};
+        let shuffledOrders = {};
+
+        function shuffleNotFirst(options, correctValue) {
+            const arr = [...options];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            // Ensure the correct answer is NOT always index 0
+            if (arr.length > 1 && arr[0] === correctValue) {
+                const swapIdx = 1 + Math.floor(Math.random() * (arr.length - 1));
+                [arr[0], arr[swapIdx]] = [arr[swapIdx], arr[0]];
+            }
+            return arr;
+        }
+
+        function getPanelOptions(story, panelIdx) {
+            const key = `${story.id}_${panelIdx}`;
+            if (!shuffledOrders[key]) {
+                const p = story.panels[panelIdx];
+                shuffledOrders[key] = {
+                    connectives: shuffleNotFirst(p.connectiveOptions, p.correctConnective),
+                    adjs: shuffleNotFirst(p.adjOptions, p.correctAdj),
+                    dialogues: shuffleNotFirst(p.dialogueOptions, p.correctDialogue)
+                };
+            }
+            return shuffledOrders[key];
+        }
+
+        function getStoryState() {
+            const story = STORIES[currentStoryIndex];
+            if (!userAnswers[story.id]) {
+                userAnswers[story.id] = story.panels.map(() => ({
+                    connective: "",
+                    adj: "",
+                    dialogue: ""
+                }));
+            }
+            return userAnswers[story.id];
+        }
+
+        function isPanelComplete(storyIdx, panelIdx) {
+            const story = STORIES[storyIdx];
+            const state = (userAnswers[story.id] || [])[panelIdx];
+            if (!state) return false;
+            const p = story.panels[panelIdx];
+            return (
+                state.connective === p.correctConnective &&
+                state.adj === p.correctAdj &&
+                state.dialogue === p.correctDialogue
+            );
+        }
+
+        // ==========================================
+        // AUDIO & NATURAL TEXT-TO-SPEECH PRONUNCIATION
+        // ==========================================
+        function toggleAudio() {
+            audioOn = !audioOn;
+            document.getElementById('audio-icon').textContent = audioOn ? '🔊' : '🔇';
+            if (!audioOn && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        /**
+         * Formats text for Web Speech API so "Mia" is spoken as a natural name ("Mee-ah")
+         * rather than spelled out letter-by-letter ("M-I-A").
+         */
+        function formatTextForSpeech(rawText) {
+            return rawText
+                .replace(/\bMia\b/g, "Mee-ah")
+                .replace(/\bTSWGSS\b/g, "T S W G S S");
+        }
+
+        function speakSentence(text, onEndCallback = null) {
+            if (!audioOn || !('speechSynthesis' in window)) {
+                if (onEndCallback) setTimeout(onEndCallback, 1200);
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const spokenText = formatTextForSpeech(text);
+            const utter = new SpeechSynthesisUtterance(spokenText);
+            utter.lang = 'en-GB';
+            utter.rate = 0.92;
+            if (onEndCallback) {
+                utter.onend = onEndCallback;
+                utter.onerror = onEndCallback;
+            }
+            window.speechSynthesis.speak(utter);
+        }
+
+        function speakPanelHint() {
+            const story = STORIES[currentStoryIndex];
+            const panel = story.panels[activePanelIndex];
+            const state = getStoryState()[activePanelIndex];
+            const c = state.connective || "blank";
+            const a = state.adj || "blank";
+            const d = state.dialogue || "Choose a speech bubble!";
+            speakSentence(`Panel ${activePanelIndex + 1}. ${c}${panel.captionMiddle} ${a} ${panel.captionAfter} ${d}`);
+        }
+
+        // ==========================================
+        // RENDERING HEADER & STORY TABS
+        // ==========================================
+        function renderStoryTabs() {
+            const container = document.getElementById('story-selector');
+            container.innerHTML = STORIES.map((st, idx) => {
+                const active = idx === currentStoryIndex;
+                return `
+                    <button type="button" onclick="switchStory(${idx})"
+                        class="px-3 py-2 rounded-2xl font-black text-xs sm:text-sm border-3 border-slate-950 transition cursor-pointer ${
+                            active
+                                ? 'bg-slate-950 text-yellow-300 shadow-[2px_2px_0px_#ffffff]'
+                                : 'bg-white hover:bg-amber-100 text-slate-950 shadow-[2px_2px_0px_#0f172a]'
+                        }">
+                        ${st.shortTitle}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function switchStory(idx) {
+            if (isPlayingBack) return;
+            currentStoryIndex = idx;
+            activePanelIndex = 0;
+            hideFeedback();
+            renderAll();
+        }
+
+        function resetCurrentStory() {
+            if (isPlayingBack) return;
+            const story = STORIES[currentStoryIndex];
+            userAnswers[story.id] = story.panels.map(() => ({
+                connective: "",
+                adj: "",
+                dialogue: ""
+            }));
+            // Re-shuffle options on reset
+            story.panels.forEach((_, idx) => {
+                delete shuffledOrders[`${story.id}_${idx}`];
+            });
+            activePanelIndex = 0;
+            hideFeedback();
+            renderAll();
+        }
+
+        // ==========================================
+        // RENDER 4-PANEL COMIC GRID
+        // ==========================================
+        function buildPanelCardHTML(story, panel, idx, state, isEditing, isPlayingThis, forScreenshot = false) {
+            const complete =
+                state.connective === panel.correctConnective &&
+                state.adj === panel.correctAdj &&
+                state.dialogue === panel.correctDialogue;
+
+            const connDisplay = state.connective
+                ? `<span class="px-2 py-0.5 rounded-lg bg-amber-300 border-2 border-slate-950 text-slate-950 font-black">${state.connective}</span>`
+                : `<span class="px-2 py-0.5 rounded-lg bg-white border-2 border-dashed border-rose-500 text-rose-600 font-black">[Connective]</span>`;
+
+            const adjDisplay = state.adj
+                ? `<span class="px-2 py-0.5 rounded-lg bg-cyan-300 border-2 border-slate-950 text-slate-950 font-black">${state.adj}</span>`
+                : `<span class="px-2 py-0.5 rounded-lg bg-white border-2 border-dashed border-indigo-500 text-indigo-600 font-black">[Adjective]</span>`;
+
+            const bubbleText = state.dialogue
+                ? `"${state.dialogue}"`
+                : `<span class="text-slate-400 italic font-bold">Tap a speech bubble on the right...</span>`;
+
+            const svgIllustration = COMIC_ART_SVGS[panel.svgKey] || "";
+
+            return `
+                <div ${forScreenshot ? '' : `onclick="selectPanel(${idx})"`}
+                    class="comic-panel rounded-2xl bg-gradient-to-br ${panel.bgClass} benday-dots ${panel.hasSpeedLines ? 'comic-speed-lines' : ''} flex flex-col justify-between p-3.5 ${
+                        forScreenshot ? '' : 'cursor-pointer'
+                    } ${isEditing && !forScreenshot ? 'ring-4 ring-yellow-400' : ''} ${
+                        isPlayingThis ? 'comic-panel-active panel-active-boost' : ''
+                    }">
+                    
+                    <!-- Top Comic Panel Caption Header -->
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="px-2.5 py-0.5 rounded-lg bg-slate-950 text-yellow-300 text-xs font-black tracking-wide uppercase">
+                            Panel ${idx + 1} • ${panel.locationTag}
+                        </span>
+                        <span class="px-2 py-0.5 rounded-lg text-xs font-black border-2 border-slate-950 shadow-[2px_2px_0px_#0f172a] ${
+                            complete ? 'bg-emerald-400 text-slate-950' : 'bg-white text-slate-900'
+                        }">
+                            ${complete ? '✅ DONE' : '✏️ EDIT'}
+                        </span>
+                    </div>
+
+                    <!-- Speech Bubble + Custom Animated Vector Scene -->
+                    <div class="my-1 flex flex-col gap-2">
+                        <div class="speech-bubble px-3.5 py-2.5 text-sm sm:text-base font-extrabold leading-snug">
+                            ${bubbleText}
+                        </div>
+
+                        <div class="flex items-center justify-between px-2 pt-2 min-h-[84px]">
+                            <div class="flex items-center justify-center">
+                                ${svgIllustration}
+                            </div>
+                            <span class="sfx-burst sfx-animated text-lg sm:text-xl px-3 py-1 rounded-xl shrink-0">
+                                ${panel.sfx}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Comic Narrator Caption Box -->
+                    <div class="mt-2 bg-amber-100 border-3 border-slate-950 rounded-xl p-2.5 text-xs sm:text-sm font-extrabold text-slate-950 leading-relaxed shadow-[3px_3px_0px_#0f172a]">
+                        ${connDisplay}${panel.captionMiddle} ${adjDisplay} ${panel.captionAfter}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderComicGrid() {
+            const story = STORIES[currentStoryIndex];
+            const states = getStoryState();
+
+            document.getElementById('issue-number').textContent = story.issue;
+            document.getElementById('comic-story-title').textContent = story.title;
+
+            let doneCount = 0;
+            story.panels.forEach((_, idx) => {
+                if (isPanelComplete(currentStoryIndex, idx)) doneCount++;
+            });
+
+            const pill = document.getElementById('progress-pill');
+            pill.textContent = `${doneCount} / 4 Panels Done`;
+            pill.className = doneCount === 4
+                ? "px-3.5 py-1.5 rounded-xl bg-emerald-400 border-3 border-slate-950 shadow-[3px_3px_0px_#0f172a] text-xs sm:text-sm font-black text-slate-950"
+                : "px-3.5 py-1.5 rounded-xl bg-amber-300 border-3 border-slate-950 shadow-[3px_3px_0px_#0f172a] text-xs sm:text-sm font-black text-slate-950";
+
+            const gridEl = document.getElementById('comic-grid');
+            gridEl.innerHTML = story.panels.map((panel, idx) =>
+                buildPanelCardHTML(
+                    story,
+                    panel,
+                    idx,
+                    states[idx],
+                    idx === activePanelIndex,
+                    idx === playingPanelIdx,
+                    false
+                )
+            ).join('');
+        }
+
+        // ==========================================
+        // RENDER RIGHT-HAND WORD TILE BUILDER
+        // ==========================================
+        function selectPanel(idx) {
+            if (isPlayingBack) return;
+            activePanelIndex = idx;
+            hideFeedback();
+            renderComicGrid();
+            renderBuilderSidebar();
+        }
+
+        function renderBuilderSidebar() {
+            const story = STORIES[currentStoryIndex];
+            const panel = story.panels[activePanelIndex];
+            const state = getStoryState()[activePanelIndex];
+            const opts = getPanelOptions(story, activePanelIndex);
+
+            document.getElementById('active-panel-badge').textContent = `Editing Panel ${activePanelIndex + 1} of 4 • ${panel.locationTag}`;
+            document.getElementById('builder-task-title').textContent = `Complete Panel #${activePanelIndex + 1}`;
+
+            const controls = document.getElementById('builder-controls');
+            controls.innerHTML = `
+                <!-- Step 1: Sequence Connective -->
+                <div class="bg-slate-800/95 border-2 border-amber-400/50 rounded-2xl p-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-black uppercase text-amber-300">1. Tap Sequence Connective:</span>
+                        <button type="button" onclick="showHint('${panel.connectiveHint.replace(/'/g, "\\'")}')" class="text-xs text-amber-200 underline font-bold cursor-pointer">💡 Hint</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        ${opts.connectives.map(word => {
+                            const selected = state.connective === word;
+                            return `
+                                <button type="button" onclick="pickWord('connective', '${word}')"
+                                    class="ipad-btn py-2.5 px-2 rounded-xl font-black text-sm sm:text-base border-2 cursor-pointer ${
+                                        selected
+                                            ? 'bg-amber-400 border-yellow-100 text-slate-950 shadow-md'
+                                            : 'bg-slate-900 hover:bg-slate-700 border-slate-600 text-white'
+                                    }">
+                                    ${word}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <!-- Step 2: Adjective -->
+                <div class="bg-slate-800/95 border-2 border-cyan-400/50 rounded-2xl p-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-black uppercase text-cyan-300">2. Tap Describing Adjective:</span>
+                        <button type="button" onclick="showHint('${panel.adjHint.replace(/'/g, "\\'")}')" class="text-xs text-cyan-200 underline font-bold cursor-pointer">💡 Hint</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        ${opts.adjs.map(word => {
+                            const selected = state.adj === word;
+                            return `
+                                <button type="button" onclick="pickWord('adj', '${word}')"
+                                    class="ipad-btn py-2.5 px-2 rounded-xl font-black text-sm sm:text-base border-2 cursor-pointer ${
+                                        selected
+                                            ? 'bg-cyan-400 border-cyan-100 text-slate-950 shadow-md'
+                                            : 'bg-slate-900 hover:bg-slate-700 border-slate-600 text-white'
+                                    }">
+                                    ${word}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <!-- Step 3: Speech Bubble Dialogue -->
+                <div class="bg-slate-800/95 border-2 border-fuchsia-400/50 rounded-2xl p-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-black uppercase text-fuchsia-300">3. Choose Speech Bubble:</span>
+                        <button type="button" onclick="showHint('${panel.dialogueHint.replace(/'/g, "\\'")}')" class="text-xs text-fuchsia-200 underline font-bold cursor-pointer">💡 Hint</button>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        ${opts.dialogues.map((line, lineIdx) => {
+                            const selected = state.dialogue === line;
+                            return `
+                                <button type="button" onclick="pickDialogue(${lineIdx})"
+                                    class="ipad-btn text-left py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border-2 cursor-pointer ${
+                                        selected
+                                            ? 'bg-emerald-400 border-emerald-100 text-slate-950 font-black shadow-md'
+                                            : 'bg-slate-900 hover:bg-slate-700 border-slate-600 text-white'
+                                    }">
+                                    💬 "${line}"
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function showHint(text) {
+            const fb = document.getElementById('builder-feedback');
+            fb.className = "mt-4 rounded-2xl p-3.5 text-sm font-bold bg-amber-400/20 border border-amber-300 text-amber-100 pop-in";
+            fb.textContent = `💡 Hint: ${text}`;
+        }
+
+        function hideFeedback() {
+            const fb = document.getElementById('builder-feedback');
+            fb.classList.add('hidden');
+        }
+
+        function pickWord(field, value) {
+            if (isPlayingBack) return;
+            const story = STORIES[currentStoryIndex];
+            const panel = story.panels[activePanelIndex];
+            const state = getStoryState()[activePanelIndex];
+
+            const isRight = field === 'connective'
+                ? value === panel.correctConnective
+                : value === panel.correctAdj;
+
+            const fb = document.getElementById('builder-feedback');
+
+            if (isRight) {
+                state[field] = value;
+                speakSentence(value);
+                fb.className = "mt-4 rounded-2xl p-3 text-sm font-bold bg-emerald-500/25 border border-emerald-400 text-emerald-100 pop-in";
+                fb.textContent = `✅ Great choice! "${value}" fits the story!`;
+                checkPanelCompletionCelebration();
+            } else {
+                const hintMsg = field === 'connective' ? panel.connectiveHint : panel.adjHint;
+                fb.className = "mt-4 rounded-2xl p-3 text-sm font-bold bg-rose-500/25 border border-rose-400 text-rose-100 pop-in";
+                fb.textContent = `🤔 Not quite! ${hintMsg}`;
+            }
+
+            renderComicGrid();
+            renderBuilderSidebar();
+        }
+
+        function pickDialogue(shuffledIdx) {
+            if (isPlayingBack) return;
+            const story = STORIES[currentStoryIndex];
+            const panel = story.panels[activePanelIndex];
+            const opts = getPanelOptions(story, activePanelIndex);
+            const chosenLine = opts.dialogues[shuffledIdx];
+            const state = getStoryState()[activePanelIndex];
+            const fb = document.getElementById('builder-feedback');
+
+            if (chosenLine === panel.correctDialogue) {
+                state.dialogue = chosenLine;
+                speakSentence(chosenLine);
+                fb.className = "mt-4 rounded-2xl p-3 text-sm font-bold bg-emerald-500/25 border border-emerald-400 text-emerald-100 pop-in";
+                fb.textContent = `💬 Awesome speech bubble!`;
+                checkPanelCompletionCelebration();
+            } else {
+                fb.className = "mt-4 rounded-2xl p-3 text-sm font-bold bg-rose-500/25 border border-rose-400 text-rose-100 pop-in";
+                fb.textContent = `🤔 Does that match the picture? ${panel.dialogueHint}`;
+            }
+
+            renderComicGrid();
+            renderBuilderSidebar();
+        }
+
+        function checkPanelCompletionCelebration() {
+            const story = STORIES[currentStoryIndex];
+            let allDone = true;
+            story.panels.forEach((_, i) => {
+                if (!isPanelComplete(currentStoryIndex, i)) allDone = false;
+            });
+
+            if (allDone) {
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+                }
+                const fb = document.getElementById('builder-feedback');
+                fb.className = "mt-4 rounded-2xl p-3.5 text-sm sm:text-base font-extrabold bg-gradient-to-r from-amber-400/30 to-emerald-400/30 border-2 border-yellow-300 text-yellow-100 pop-in";
+                fb.innerHTML = `🎉 All 4 panels complete! Tap <strong>▶️ Watch & Listen to Comic!</strong> to hear your story!`;
+            }
+        }
+
+        // ==========================================
+        // ANIMATED VOICEOVER COMIC PLAYBACK
+        // ==========================================
+        function playComicPlayback() {
+            if (isPlayingBack) {
+                stopPlayback();
+                return;
+            }
+
+            const story = STORIES[currentStoryIndex];
+            const states = getStoryState();
+            isPlayingBack = true;
+            playingPanelIdx = 0;
+
+            const btn = document.getElementById('play-comic-btn');
+            btn.innerHTML = `<span>⏹️</span> Stop Playback`;
+
+            function stepPanel(idx) {
+                if (!isPlayingBack || idx >= story.panels.length) {
+                    stopPlayback();
+                    return;
+                }
+                playingPanelIdx = idx;
+                activePanelIndex = idx;
+                renderComicGrid();
+                renderBuilderSidebar();
+
+                const p = story.panels[idx];
+                const st = states[idx];
+                const conn = st.connective || p.correctConnective;
+                const adj = st.adj || p.correctAdj;
+                const dial = st.dialogue || p.correctDialogue;
+
+                const fullLine = `${conn}${p.captionMiddle} ${adj} ${p.captionAfter} ${dial}`;
+                speakSentence(fullLine, () => {
+                    if (isPlayingBack) {
+                        setTimeout(() => stepPanel(idx + 1), 350);
+                    }
+                });
+            }
+
+            stepPanel(0);
+        }
+
+        function stopPlayback() {
+            isPlayingBack = false;
+            playingPanelIdx = -1;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            const btn = document.getElementById('play-comic-btn');
+            if (btn) btn.innerHTML = `<span>▶️</span> Watch & Listen to Comic!`;
+            renderComicGrid();
+        }
+
+        // ==========================================
+        // SCREENSHOT PREVIEW MODE
+        // ==========================================
+        function openScreenshotMode() {
+            const story = STORIES[currentStoryIndex];
+            const states = getStoryState();
+            document.getElementById('ss-title').textContent = story.title;
+
+            const ssGrid = document.getElementById('ss-grid');
+            ssGrid.innerHTML = story.panels.map((panel, idx) =>
+                buildPanelCardHTML(story, panel, idx, states[idx], false, false, true)
+            ).join('');
+
+            const modal = document.getElementById('screenshot-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeScreenshotMode() {
+            const modal = document.getElementById('screenshot-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderAll() {
+            renderStoryTabs();
+            renderComicGrid();
+            renderBuilderSidebar();
+        }
+
+        // Bind handlers globally
+        window.switchStory = switchStory;
+        window.toggleAudio = toggleAudio;
+        window.selectPanel = selectPanel;
+        window.pickWord = pickWord;
+        window.pickDialogue = pickDialogue;
+        window.showHint = showHint;
+        window.speakPanelHint = speakPanelHint;
+        window.playComicPlayback = playComicPlayback;
+        window.resetCurrentStory = resetCurrentStory;
+        window.openScreenshotMode = openScreenshotMode;
+        window.closeScreenshotMode = closeScreenshotMode;
+
+        // Boot app
+        window.addEventListener('DOMContentLoaded', () => {
+            renderAll();
+        });
+    </script>
+</body>
+</html>
